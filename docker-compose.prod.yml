@@ -1,0 +1,32 @@
+services:
+  app:
+    image: ${APP_IMAGE}
+    container_name: project-2-app
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "81:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=${DATABASE_URL}
+    depends_on:
+      - db
+    command: >
+      sh -lc "
+      pnpm prisma migrate deploy &&
+      pnpm exec tsx prisma/ensureAdminUser.ts &&
+      pnpm start
+      "
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: projectht
+      POSTGRES_PASSWORD: projecthtpass
+      POSTGRES_DB: projecthtdb
+    volumes:
+      - project2_pgdata:/var/lib/postgresql
+
+volumes:
+  project2_pgdata:

@@ -1,0 +1,41 @@
+services:
+  web:
+    depends_on:
+      - db
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=${DATABASE_URL}
+      - AUTH_SECRET=${AUTH_SECRET}
+      - NEXTAUTH_URL=${NEXTAUTH_URL}
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command:
+      - sh
+      - -lc
+      - |
+        pnpm prisma generate &&
+        pnpm prisma db push &&
+        pnpm db:seed &&
+        pnpm dev
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: projectht
+      POSTGRES_PASSWORD: projecthtpass
+      POSTGRES_DB: projecthtdb
+    ports:
+      - "5434:5432"
+    volumes:
+      - project_ht_pgdata:/var/lib/postgresql/data
+
+volumes:
+  project_ht_pgdata:
