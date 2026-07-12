@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import LogoutButton from "@/components/LogoutButton";
+import NotificationBell from "@/components/NotificationBell";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default async function TopNav() {
   const session = await auth();
@@ -10,51 +12,49 @@ export default async function TopNav() {
     <header className="topbar">
       <div className="shell topbar-inner">
         <Link className="brand" href="/">
-          Kesäprojektihallinta
+          <span className="brand-mark">⚡</span>
+          JobWizard
         </Link>
 
         <nav className="nav-links">
-          <Link className="nav-link" href="/">
-            Etusivu
-          </Link>
-
           {user ? (
             <>
+              <Link className="nav-link" href="/dashboard">
+                Dashboard
+              </Link>
+              <Link className="nav-link" href="/board">
+                Board
+              </Link>
               <Link className="nav-link" href="/projects">
-                Projektit
+                Projects
               </Link>
               <Link className="nav-link" href="/teams">
-                Tiimit
-              </Link>
-              <Link className="nav-link" href="/profile">
-                Profiili
-              </Link>
-              <Link className="nav-link" href="/messages">
-                Viestit
-              </Link>
-              <Link className="nav-link" href="/profile/projects">
-                Omat projektit
+                Teams
               </Link>
               <Link className="nav-link" href="/my-tasks">
-                Omat tehtävät
+                My tasks
+              </Link>
+              <Link className="nav-link" href="/messages">
+                Messages
               </Link>
               {user.role === "ADMIN" ? (
                 <Link className="nav-link" href="/admin">
                   Admin
                 </Link>
               ) : null}
-              <span className="user-pill">
-                {user.name || user.email} ({user.role})
-              </span>
+              <NotificationBell />
+              <ThemeToggle />
+              <span className="user-pill">{user.name || user.email}</span>
               <LogoutButton />
             </>
           ) : (
             <>
+              <ThemeToggle />
               <Link className="nav-link" href="/login">
-                Kirjaudu
+                Sign in
               </Link>
               <Link className="nav-button" href="/register">
-                Rekisteröidy
+                Get started
               </Link>
             </>
           )}

@@ -69,13 +69,21 @@ export default async function ProjectDetailPage({
           </div>
 
           <div className="inline-actions" style={{ marginTop: "1.5rem" }}>
-            <Link className="nav-button" href={`/projects/${project.id}/tasks`}>
+            <Link className="nav-button" href={`/projects/${project.id}/board`}>
+              Kanban board
+            </Link>
+            <Link className="nav-link" href={`/projects/${project.id}/tasks`}>
               Projektin tehtävät
             </Link>
             {(role === "ADMIN" || role === "PROJECT_MANAGER") && (
-              <Link className="nav-link" href={`/projects/${project.id}/tasks/new`}>
-                Luo tehtävä
-              </Link>
+              <>
+                <Link className="nav-link" href={`/projects/${project.id}/tasks/new`}>
+                  Luo tehtävä
+                </Link>
+                <Link className="nav-link" href={`/projects/${project.id}/automations`}>
+                  ⚙ Automations
+                </Link>
+              </>
             )}
           </div>
         </section>

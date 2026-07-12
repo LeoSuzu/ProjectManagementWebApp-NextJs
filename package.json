@@ -1,6 +1,6 @@
 {
-  "name": "project-ht",
-  "version": "0.1.0",
+  "name": "jobwizard",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",

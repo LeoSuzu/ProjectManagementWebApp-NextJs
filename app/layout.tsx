@@ -6,8 +6,9 @@ import { auth } from "@/lib/auth";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
-  title: "Kesäprojektinhallintasovellus",
-  description: "Kesäprojektien, tiimien ja käyttäjien hallintaan rakennettu sovellus.",
+  title: "JobWizard — project management, conjured",
+  description:
+    "JobWizard: projects, teams, kanban boards, dashboards and automations in one fast, animated workspace.",
 };
 
 export default async function RootLayout({
@@ -18,14 +19,20 @@ export default async function RootLayout({
   const session = await auth();
 
   return (
-    <html lang="fi">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Apply saved theme before first paint to avoid a flash of wrong theme. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('jw-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}",
+          }}
+        />
+      </head>
       <body>
-        {/* AutoLogout kirjaa käyttäjän ulos pitkän inaktiivijakson jälkeen. */}
         <AutoLogout enabled={Boolean(session?.user)} />
         <TopNav />
         {children}
-        {/* Toaster renderöi toast-ilmoitukset – sijaitsee rootissa jotta toimii kaikilla sivuilla.
-            richColors näyttää punaiset/vihreät/keltaiset värit automaattisesti tyypin mukaan. */}
         <Toaster richColors position="top-right" />
       </body>
     </html>

@@ -17,6 +17,9 @@ export default async function AdminEditTaskPage({ params }: Props) {
         name: true,
         description: true,
         status: true,
+        priority: true,
+        dueDate: true,
+        labels: true,
         projectId: true,
         assignedToId: true,
       },
@@ -38,6 +41,9 @@ export default async function AdminEditTaskPage({ params }: Props) {
         initialName={task.name}
         initialDescription={task.description ?? ""}
         initialStatus={task.status}
+        initialPriority={task.priority}
+        initialDueDate={task.dueDate ? task.dueDate.toISOString().slice(0, 10) : ""}
+        initialLabels={task.labels}
         initialProjectId={task.projectId}
         initialAssignedToId={task.assignedToId ?? ""}
         projects={projects}

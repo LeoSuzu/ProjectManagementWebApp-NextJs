@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE";
+type TaskStatus = "BACKLOG" | "TODO" | "IN_PROGRESS" | "IN_REVIEW" | "DONE";
+type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 
 type Project = { id: string; name: string };
 type User = { id: string; name: string | null; email: string };
@@ -15,14 +16,19 @@ type TaskFormProps = {
   initialName?: string;
   initialDescription?: string;
   initialStatus?: TaskStatus;
+  initialPriority?: TaskPriority;
+  initialDueDate?: string; // yyyy-mm-dd
+  initialLabels?: string[];
   initialProjectId?: string;
   initialAssignedToId?: string;
   projects: Project[];
   users: User[];
   // redirectTo: minne siirrytään onnistuneen lähetyksen jälkeen.
-  // Admin-puolelta käytetään /admin/tasks/[id], projektikohtaisesta /projects/[id]/tasks.
   redirectTo?: string;
 };
+
+const STATUSES: TaskStatus[] = ["BACKLOG", "TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"];
+const PRIORITIES: TaskPriority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
 export default function TaskForm({
   mode,
@@ -30,6 +36,9 @@ export default function TaskForm({
   initialName = "",
   initialDescription = "",
   initialStatus = "TODO",
+  initialPriority = "MEDIUM",
+  initialDueDate = "",
+  initialLabels = [],
   initialProjectId = "",
   initialAssignedToId = "",
   projects,
@@ -38,18 +47,18 @@ export default function TaskForm({
 }: TaskFormProps) {
   const router = useRouter();
 
-  // Lomakekenttien tila – React hallinnoi näitä controlled inputs -periaatteella.
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
   const [status, setStatus] = useState<TaskStatus>(initialStatus);
+  const [priority, setPriority] = useState<TaskPriority>(initialPriority);
+  const [dueDate, setDueDate] = useState(initialDueDate);
+  const [labels, setLabels] = useState(initialLabels.join(", "));
   const [projectId, setProjectId] = useState(initialProjectId);
   const [assignedToId, setAssignedToId] = useState(initialAssignedToId);
 
-  // Virheilmoitus lomakkeen alle, loading estää kaksoislähetyksen.
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Client-side validaatio ennen API-kutsua – nopea palaute ilman verkkoviivettä.
   function validate() {
     if (!name.trim()) return "Tehtävän nimi on pakollinen.";
     if (!projectId) return "Valitse projekti, johon tehtävä kuuluu.";
@@ -68,7 +77,6 @@ export default function TaskForm({
     setError(null);
     setLoading(true);
 
-    // create → POST /api/tasks, edit → PATCH /api/tasks/[taskId]
     const endpoint = mode === "create" ? "/api/tasks" : `/api/tasks/${taskId}`;
     const method = mode === "create" ? "POST" : "PATCH";
 
@@ -79,12 +87,17 @@ export default function TaskForm({
         name: name.trim(),
         description: description.trim() || null,
         status,
+        priority,
+        dueDate: dueDate || null,
+        labels: labels
+          .split(",")
+          .map((l) => l.trim())
+          .filter(Boolean),
         projectId,
         assignedToId: assignedToId || null,
       }),
     });
 
-    // .catch(() => null) koska response.json() heittää errorin jos body on tyhjä.
     const data = (await response.json().catch(() => null)) as
       | { error?: string; id?: string }
       | null;
@@ -96,7 +109,6 @@ export default function TaskForm({
       return;
     }
 
-    // Toast näkyy oikeassa yläkulmassa – käyttäjä näkee palautteen vaikka sivu vaihtuu.
     toast.success(mode === "create" ? "Tehtävä luotu." : "Tehtävä tallennettu.");
     router.push(redirectTo ?? `/admin/tasks/${data.id}`);
     router.refresh();
@@ -129,10 +141,47 @@ export default function TaskForm({
           onChange={(e) => setStatus(e.target.value as TaskStatus)}
           value={status}
         >
-          <option value="TODO">TODO</option>
-          <option value="IN_PROGRESS">IN_PROGRESS</option>
-          <option value="DONE">DONE</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
         </select>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="task-priority">Prioriteetti</label>
+        <select
+          id="task-priority"
+          onChange={(e) => setPriority(e.target.value as TaskPriority)}
+          value={priority}
+        >
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="task-duedate">Määräpäivä</label>
+        <input
+          id="task-duedate"
+          type="date"
+          onChange={(e) => setDueDate(e.target.value)}
+          value={dueDate}
+        />
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="task-labels">Labelit (pilkulla eroteltuna)</label>
+        <input
+          id="task-labels"
+          placeholder="frontend, bug, v2"
+          onChange={(e) => setLabels(e.target.value)}
+          value={labels}
+        />
       </div>
 
       <div className="form-field">

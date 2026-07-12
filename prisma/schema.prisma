@@ -27,9 +27,32 @@ enum MessageVisibility {
 }
 
 enum TaskStatus {
+  BACKLOG
   TODO
   IN_PROGRESS
+  IN_REVIEW
   DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum AutomationTrigger {
+  TASK_CREATED
+  TASK_STATUS_CHANGED
+  TASK_ASSIGNED
+}
+
+enum AutomationAction {
+  SET_STATUS
+  SET_PRIORITY
+  ASSIGN_TO_USER
+  NOTIFY_ASSIGNEE
+  NOTIFY_USER
 }
 
 model User {
@@ -48,6 +71,8 @@ model User {
   sentMessages     Message[]        @relation("MessagesSentByUser")
   receivedMessages Message[]        @relation("MessagesReceivedByUser")
   assignedTasks    Task[]           @relation("TasksAssignedToUser")
+  notifications    Notification[]
+  activities       ActivityLog[]
 }
 
 model Project {
@@ -60,10 +85,12 @@ model Project {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  createdBy User? @relation("ProjectsCreatedByUser", fields: [createdById], references: [id], onDelete: SetNull)
-  teams     Team[]
-  members   ProjectMember[]
-  tasks     Task[]
+  createdBy   User? @relation("ProjectsCreatedByUser", fields: [createdById], references: [id], onDelete: SetNull)
+  teams       Team[]
+  members     ProjectMember[]
+  tasks       Task[]
+  automations AutomationRule[]
+  activities  ActivityLog[]
 
   @@index([status])
   @@index([createdById])
@@ -134,19 +161,75 @@ model Message {
 }
 
 model Task {
-  id           String     @id @default(cuid())
+  id           String       @id @default(cuid())
   name         String
   description  String?
-  status       TaskStatus @default(TODO)
+  status       TaskStatus   @default(TODO)
+  priority     TaskPriority @default(MEDIUM)
+  dueDate      DateTime?
+  order        Float        @default(0)
+  labels       String[]     @default([])
   projectId    String
   assignedToId String?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
-  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assignedTo User?   @relation("TasksAssignedToUser", fields: [assignedToId], references: [id], onDelete: SetNull)
+  project    Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo User?         @relation("TasksAssignedToUser", fields: [assignedToId], references: [id], onDelete: SetNull)
+  activities ActivityLog[]
 
   @@index([projectId])
   @@index([assignedToId])
   @@index([status])
+  @@index([projectId, status, order])
+}
+
+model AutomationRule {
+  id           String            @id @default(cuid())
+  projectId    String
+  name         String
+  enabled      Boolean           @default(true)
+  trigger      AutomationTrigger
+  conditions   Json?
+  action       AutomationAction
+  actionParams Json?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, trigger, enabled])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  projectId String?
+  taskId    String?
+  actorId   String?
+  type      String
+  message   String
+  createdAt DateTime @default(now())
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actor   User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([taskId])
+  @@index([createdAt])
 }
